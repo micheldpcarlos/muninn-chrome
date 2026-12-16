@@ -1,0 +1,20 @@
+{
+  "name": "muninn-chrome",
+  "version": "0.1.0",
+  "description": "Runs your own Chrome with a profile that stays, for agents and scripts to drive",
+  "license": "MIT",
+  "repository": "github:micheldpcarlos/muninn-chrome",
+  "type": "module",
+  "os": ["darwin"],
+  "engines": { "node": ">=22" },
+  "bin": { "muninn": "src/cli.js" },
+  "exports": "./src/index.js",
+  "files": ["src"],
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "node --test test/*.test.js",
+    "detectors": "node test/detectors.js"
+  },
+  "dependencies": { "patchright": "1.66.0" },
+  "devDependencies": { "@types/node": "^24.0.0", "typescript": "^5.9.0" }
+}

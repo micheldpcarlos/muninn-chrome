@@ -1,0 +1,112 @@
+import { spawn } from "node:child_process";
+import { readFile, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { chromium } from "patchright";
+import { prepareProfile, profilePath } from "./profiles.js";
+
+const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const FIRST_PORT = 9222;
+
+/** @param {string} profile */
+const addressFile = profile => join(profilePath(profile), "devtools.json");
+
+/** The id changes each time Chrome starts, so it tells one Chrome from another on the same port.
+ * @param {string} address
+ * @returns {Promise<string | undefined>} */
+async function browserId(address) {
+  try {
+    const response = await fetch(`${address}/json/version`, { signal: AbortSignal.timeout(2000) });
+    return /** @type {{ webSocketDebuggerUrl: string }} */ (await response.json()).webSocketDebuggerUrl;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Where a profile's Chrome listens, if it's open.
+ * @param {string} profile
+ * @returns {Promise<string | undefined>} */
+export async function runningAddress(profile) {
+  try {
+    const { address, id } = JSON.parse(await readFile(addressFile(profile), "utf8"));
+    return (await browserId(address)) === id ? address : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** @param {number} port
+ * @returns {Promise<boolean>} */
+const isFree = port =>
+  new Promise(resolve => {
+    const server = createServer();
+    server.once("error", () => resolve(false));
+    server.listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
+  });
+
+// Not port 0, which lets Chrome choose but also makes it tell pages it's automated.
+async function freePort() {
+  for (let port = FIRST_PORT; port < FIRST_PORT + 100; port++) if (await isFree(port)) return port;
+  throw new Error(`No free port from ${FIRST_PORT} to ${FIRST_PORT + 99}`);
+}
+
+/** @param {string} profile */
+async function launch(profile) {
+  const folder = await prepareProfile(profile);
+  const port = await freePort();
+  const address = `http://127.0.0.1:${port}`;
+  const chrome = spawn(
+    CHROME,
+    [
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${folder}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+      // A copied profile would otherwise bring back the passwords that were left out.
+      "--disable-sync",
+    ],
+    { detached: true, stdio: "ignore" },
+  );
+  /** @type {Error | undefined} */
+  let failure;
+  chrome.once("error", error => (failure = new Error(`Couldn't open Chrome: ${error.message}`)));
+  chrome.once("exit", () => (failure ??= new Error(`Chrome closed at once. Is "${profile}" already open?`)));
+  chrome.unref();
+
+  for (let i = 0; i < 120; i++) {
+    const id = await browserId(address);
+    if (id) {
+      await writeFile(addressFile(profile), JSON.stringify({ address, id }), { mode: 0o600 });
+      return address;
+    }
+    if (failure) throw failure;
+    await sleep(250);
+  }
+  throw new Error("Chrome didn't open its debugging port");
+}
+
+/**
+ * Opens a profile, or joins it if it's already open. Closing the returned browser only
+ * disconnects from it; `closeChrome` quits Chrome.
+ * @param {string} [profile]
+ */
+export async function openChrome(profile = "default") {
+  const address = (await runningAddress(profile)) ?? (await launch(profile));
+  // Without this, pages would be forced to light mode and downloads taken over.
+  const browser = await chromium.connectOverCDP(address, { noDefaults: true });
+  return { address, browser, context: browser.contexts()[0] };
+}
+
+/** Quits a profile's Chrome, which saves its cookies. Returns false if it wasn't open.
+ * @param {string} [profile] */
+export async function closeChrome(profile = "default") {
+  const address = await runningAddress(profile);
+  if (!address) return false;
+  const browser = await chromium.connectOverCDP(address);
+  const session = await browser.newBrowserCDPSession();
+  // Chrome may go away before it answers.
+  await session.send("Browser.close").catch(() => {});
+  for (let i = 0; i < 40 && (await browserId(address)); i++) await sleep(250);
+  return true;
+}
