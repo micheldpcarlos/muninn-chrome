@@ -63,21 +63,54 @@ there to remove one.
 
 ## Will sites know it's automated?
 
-Pages find none of the usual signs in the browser itself. Tested with Chrome 159 in December 2026:
+Pages find none of the usual signs **in the browser**. They can still tell **from behaviour**, as the
+last test shows. Tested with Chrome 159 in December 2026:
 
-| Test page | Result |
-|---|---|
-| [BrowserScan](https://www.browserscan.net/bot-detection) | Normal |
-| [Device and Browser Info](https://deviceandbrowserinfo.com/are_you_a_bot) | "You are human!" |
-| [Rebrowser](https://bot-detector.rebrowser.net/) | Nothing detected |
-| [Sannysoft](https://bot.sannysoft.com/) | Passed |
-| [Incolumitas](https://bot.incolumitas.com/) | Passed, except one old check that any current Chrome fails |
-| [CreepJS](https://abrahamjuliot.github.io/creepjs/) | 0% headless, 0% stealth, 25% "like headless" |
-| [Device and Browser Info, login form](https://deviceandbrowserinfo.com/are_you_a_bot_interactions) | **"You are a bot!"**, from how the form was filled in |
+<table>
+<tr>
+<td width="50%" valign="top"><b><a href="https://www.browserscan.net/bot-detection">BrowserScan</a></b><br><b>✅ Normal</b><br><br>Looks for leftovers of tools like Selenium and Puppeteer, signs of DevTools being used to control the browser, and browser details that were tampered with.</td>
+<td><img src="docs/detectors/browserscan.png" alt="BrowserScan: Normal"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b><a href="https://deviceandbrowserinfo.com/are_you_a_bot">Device and Browser Info</a></b><br><b>✅ You are human!</b><br><br>Compares what the browser says about itself in different places, such as the page, frames, workers and graphics, and looks for automation flags and headless Chrome.</td>
+<td><img src="docs/detectors/deviceandbrowserinfo.png" alt="Device and Browser Info: You are human!"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b><a href="https://bot-detector.rebrowser.net/">Rebrowser</a></b><br><b>✅ Nothing detected</b><br><br>Aims at Playwright and Puppeteer: the DevTools commands they send, the scripts they add to a page and their default window size. White rows only run when a script triggers them.</td>
+<td><img src="docs/detectors/rebrowser.png" alt="Rebrowser: Nothing detected"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b><a href="https://bot.sannysoft.com/">Sannysoft</a></b><br><b>✅ Passed</b><br><br>The classic checks for headless Chrome: the <code>webdriver</code> flag, plugins, languages, permissions and graphics.</td>
+<td><img src="docs/detectors/sannysoft.png" alt="Sannysoft: Passed"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b><a href="https://bot.incolumitas.com/">Incolumitas</a></b><br><b>✅ Passed</b><br><br>Looks for contradictions between the page and its workers, and for stealth plugins. One of its older checks, <code>WEBDRIVER</code>, fails, as it does in a Chrome nobody is controlling.</td>
+<td><img src="docs/detectors/incolumitas.png" alt="Incolumitas: Passed"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b><a href="https://abrahamjuliot.github.io/creepjs/">CreepJS</a></b><br><b>✅ 0% headless, 0% stealth</b><br><br>Looks for browsers that lie about themselves. "Like headless" counts weak hints that ordinary browsers can share, and went from 25% to 38% between runs.</td>
+<td><img src="docs/detectors/creepjs.png" alt="CreepJS: 0% headless, 0% stealth"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b><a href="https://deviceandbrowserinfo.com/are_you_a_bot_interactions">Login form</a></b><br><b>❌ You are a bot!</b><br><br>Watches <em>how</em> the form is filled in: mouse movement, typing rhythm and clicks. A script did it here, and was caught by its behaviour. The browser checks on the same page all passed.</td>
+<td><img src="docs/detectors/login-form.png" alt="Login form: You are a bot!"></td>
+</tr>
+</table>
 
-The last one matters: sites also watch behaviour, and Muninn doesn't imitate a person. Sign in by
-hand. Commercial services look at more than these pages do, and nothing here solves captchas. Many
-sites don't allow automation, so check their terms. `npm run detectors` runs all but the last again.
+Commercial services look at more than these pages do, including your network and past visits.
+`npm run detectors` runs all but the last again.
+
+### Behaviour isn't covered
+
+Muninn takes care of the browser, not of how it's used. Clicks and typing sent by a script are too
+quick and too regular, and it makes no attempt to hide that. For steps where it matters:
+
+- **Sign in by hand.** The profile remembers it, so this is usually needed only once.
+- **Work the window from outside**, with a Mac automation tool such as
+  [Peekaboo](https://github.com/openclaw/Peekaboo), which sees the screen and clicks and types in apps.
+  How natural that looks is up to the tool and how you use it. We haven't tested it against these pages.
+
+Nothing here solves captchas. Many sites don't allow automation, so check their terms.
 
 ## Develop
 
