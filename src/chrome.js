@@ -4,7 +4,7 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "patchright";
-import { prepareProfile, profilePath } from "./profiles.js";
+import { prepareProfile, profilePath, settle } from "./profiles.js";
 
 const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const FIRST_PORT = 9222;
@@ -53,7 +53,7 @@ async function freePort() {
 
 /** @param {string} profile */
 async function launch(profile) {
-  const folder = await prepareProfile(profile);
+  const { folder, isNew } = await prepareProfile(profile);
   const port = await freePort();
   const address = `http://127.0.0.1:${port}`;
   const chrome = spawn(
@@ -78,6 +78,7 @@ async function launch(profile) {
     const id = await browserId(address);
     if (id) {
       await writeFile(addressFile(profile), JSON.stringify({ address, id }), { mode: 0o600 });
+      if (isNew) await settle(folder);
       return address;
     }
     if (failure) throw failure;
@@ -87,7 +88,7 @@ async function launch(profile) {
 }
 
 /**
- * Opens a profile, or joins it if it's already open. Closing the returned browser only
+ * Opens a profile, or joins it if it's already open. A new one takes some seconds longer. Closing the returned browser only
  * disconnects from it; `closeChrome` quits Chrome.
  * @param {string} [profile]
  */

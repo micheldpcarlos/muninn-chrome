@@ -25,12 +25,15 @@ npm link
 ## Use it
 
 ```sh
-muninn open example.com              # opens the profile called "default"
-muninn open --profile work           # another one, made the first time you open it
+muninn new work                      # makes a profile and opens it, sign in to what you need
+muninn open work example.com         # opens it again later, the address is optional
+muninn close work                    # quits its Chrome
 muninn list                          # your profiles, and the ones in Chrome you can copy
-muninn copy "Profile 1" work         # a Chrome profile by its folder, name or account
-muninn close --profile work
+muninn copy "Profile 1" personal     # a Chrome profile by its folder, name or account
 ```
+
+Making a profile takes up to half a minute, because Chrome isn't finished with it until then. After
+that it opens at once. Leave the name out of `open` and `close` to use one called "default".
 
 `open` prints the DevTools address, such as `http://127.0.0.1:9222`, for tools that connect to a
 running Chrome. From a script, with the same Playwright API you know:
@@ -44,6 +47,10 @@ await page.goto("https://example.com");
 ```
 
 Chrome stays open when the script ends. `closeChrome("work")` quits it.
+
+**The first time you open a new profile, wait about 30 seconds before using it.** Chrome is still
+adding its built-in extension, and some sites notice when it's missing. You only need to do this
+once per profile.
 
 ## Copying a profile
 
@@ -92,7 +99,7 @@ last test shows. Tested with Chrome 159 in December 2026:
 <td><img src="docs/detectors/creepjs.png" alt="CreepJS: 0% headless, 0% stealth"></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><b><a href="https://fingerprint-scan.com/">Fingerprint Scan</a></b><br><b>✅ 0/100, looks like a person</b><br><br>Checks whether the hardware, browser and network details fit together, and looks for automation tools. Lower is better. A brand-new profile scores 15 for its first few seconds, until Chrome has added its built-in extension. Plain Chrome does the same.</td>
+<td width="50%" valign="top"><b><a href="https://fingerprint-scan.com/">Fingerprint Scan</a></b><br><b>✅ 0/100, looks like a person</b><br><br>Checks whether the hardware, browser and network details fit together, and looks for automation tools. Lower is better. A brand-new Chrome profile scores 15 until Chrome has added its built-in extension, so Muninn waits for that when it makes one.</td>
 <td><img src="docs/detectors/fingerprint-scan.png" alt="Fingerprint Scan: 0/100, looks like a person"></td>
 </tr>
 <tr>
