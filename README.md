@@ -76,6 +76,39 @@ password.** Other computers can't. Only sign in to what the agent needs, keep ba
 email out, and close the profile when you're done. Profiles live in `~/.muninn`; delete a folder
 there to remove one.
 
+## When it runs slow or stale
+
+**Check the architecture first.** On Apple Silicon Chrome should run ARM64. After a crash and
+auto-restart the new browser process can inherit Rosetta from its parent and run translated
+(X86-64); every page then runs through translation and a few tabs are enough to saturate the
+cores. Check with `sample <main pid> 1 | grep 'Code Type'`, the main pid being the `MacOS/Google
+Chrome` process with the profile's `--user-data-dir`. Translated means: `pkill -f
+'user-data-dir=<profile dir>'` and `muninn open --profile <name>` again; clean launches come up
+native.
+
+**Opening from the Dock can come up translated even after a clean fix.** launchd starts the
+wrapper's shell translated, and that Rosetta state is inherited down the whole chain: an arm64
+node still spawns the universal Chrome binary in its x86-64 slice. `launch()` therefore spawns
+Chrome through `/usr/bin/arch -arm64` on Apple Silicon, which pins the slice whoever launched it.
+The wrapper leaves one line per launch in `/tmp/chrome-muninn-launch.log`; a translated shell
+shows up there as `zsh=i386` next to the arm64 node.
+
+**A CDP timeout means saturation, not a broken port.** `connectOverCDP: Timeout` on open or close
+happens when renderers are too busy to answer the DevTools handshake. Don't retry; hard-kill as
+above and relaunch. A crash-restart also leaves a stale `devtools.json`; the next `muninn open`
+adopts the live browser and rewrites it, which is why repeat launches join instead of failing.
+
+**A hot `Extension:` row with no folder on disk is a ghost.** If Chrome's Task Manager shows an
+`Extension: <name>` row eating about one core but `<profile>/Default/Extensions` has no such
+directory, the registration lives only in the running browser's memory — usually its folder was
+deleted while Chrome was running. It spins its own service worker and injects a loop into every tab
+renderer, so the machine feels slow with quiet-looking tabs. The pkill-and-relaunch above clears it.
+Note a pkill restart does not always restore the tabs; reopen them from History or by URL.
+
+**Measure CPU by time deltas, not percentages.** `ps` `%CPU` is a lifetime average and the Task
+Manager column has disagreed with both here. Take two `ps -axo pid,time,command` snapshots a few
+seconds apart and diff the accumulated CPU time; that is the only instantaneous figure to trust.
+
 ## Will sites know it's automated?
 
 Pages find none of the usual signs **in the browser**. They can still tell **from behaviour**, as the
