@@ -11,9 +11,10 @@ you sign in by hand once and your scripts find you signed in from then on.
 - **A regular, visible Chrome.** Driven with [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright),
   a patched Playwright, pinned to the exact version that was reviewed (1.66.0).
 
-It needs macOS, Google Chrome and Node 22 or newer.
-
 ## Install
+
+You need a Mac with Google Chrome, Git and Node 22 or newer. `node --version` shows yours; with
+[Homebrew](https://brew.sh), `brew install node` gets it.
 
 ```sh
 git clone https://github.com/micheldpcarlos/muninn-chrome.git
@@ -22,7 +23,21 @@ npm ci
 npm link
 ```
 
-## Use it
+`npm link` adds the `muninn` command. If it fails with `EACCES`, run `sudo npm link`. Keep the
+folder, because the command runs from it.
+
+To update later, run `git pull && npm ci` in that folder, then close and reopen your profiles.
+
+## Start
+
+1. Run `muninn open --profile work`. Chrome opens with an empty profile called "work", and the
+   terminal prints its DevTools address.
+2. The first time, wait about 30 seconds. Chrome is still adding its built-in extension, and some
+   sites notice when it's missing.
+3. Sign in by hand to the sites you need. The profile remembers them.
+4. When you're done, run `muninn close --profile work`. Open it again with the same command as before.
+
+## Commands
 
 ```sh
 muninn open example.com              # opens the profile called "default"
@@ -44,10 +59,6 @@ await page.goto("https://example.com");
 ```
 
 The window opens filling the screen, and Chrome stays open when the script ends. `closeChrome("work")` quits it.
-
-**The first time you open a new profile, wait about 30 seconds before using it.** Chrome is still
-adding its built-in extension, and some sites notice when it's missing. You only need to do this
-once per profile.
 
 ## Copying a profile
 
