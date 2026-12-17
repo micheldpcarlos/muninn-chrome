@@ -2,7 +2,6 @@ import { constants } from "node:fs";
 import { cp, mkdir, readdir, readFile, readlink, rename, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 
 const home = () => process.env.MUNINN_HOME ?? join(homedir(), ".muninn");
 const chromeData = () =>
@@ -54,25 +53,16 @@ const exists = path =>
 
 /** @param {string} name */
 export function profilePath(name) {
-  if (!/^\w[\w-]*$/.test(name)) throw new Error(`"${name}" can't be a profile name, use letters, digits, - and _`);
+  if (!/^[\w][\w.-]*$/.test(name)) throw new Error(`"${name}" can't be a profile name, use letters, digits, - and _`);
   return join(home(), name);
 }
 
 /** Makes the folder for a profile if needed, readable only by you because it holds your logins.
  * @param {string} name */
 export async function prepareProfile(name) {
-  const folder = profilePath(name);
-  const isNew = !(await exists(folder));
-  await mkdir(folder, { recursive: true, mode: 0o700 });
-  return { folder, isNew };
-}
-
-/** Chrome adds its built-in extension some seconds after a profile first opens. Sites can tell
- * it's missing, so this waits for it, but not forever because it needs the internet.
- * @param {string} folder */
-export async function settle(folder) {
-  const extension = join(folder, "Default/Extensions/ghbmnnjooekpmoecnnnilnnbdlolhkhi");
-  for (let i = 0; i < 60 && !(await exists(extension)); i++) await sleep(500);
+  const path = profilePath(name);
+  await mkdir(path, { recursive: true, mode: 0o700 });
+  return path;
 }
 
 /** The profiles made by this tool. */
