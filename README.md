@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.svg" width="128" alt=""></p>
+<p align="center"><img src="docs/logo.svg" width="160" alt="Muninn, a raven in front of the sun"></p>
 <h1 align="center">Muninn</h1>
 <p align="center">Your own Chrome, with a profile that remembers, for agents and scripts to drive.</p>
 

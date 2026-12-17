@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Muninn, a raven">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#27406f"/>
+      <stop offset="1" stop-color="#0e1830"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd27a"/>
+      <stop offset="1" stop-color="#ec8f3c"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <rect width="512" height="512" rx="116"/>
+    </clipPath>
+    <clipPath id="disc">
+      <circle cx="256" cy="256" r="196"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#night)"/>
+    <circle cx="256" cy="256" r="196" fill="url(#sun)"/>
+    <g clip-path="url(#disc)">
+      <path fill="#0c1222" d="M232 104 A122 122 0 0 1 348 188 C392 194 424 214 444 252 C402 250 370 254 344 272 C338 284 334 296 334 310 L334 400 L296 356 L258 412 L220 356 L182 440 L182 520 L20 520 C50 440 110 400 110 226 A122 122 0 0 1 232 104 Z"/>
+      <path fill="none" stroke="#ffc766" stroke-width="9" stroke-linecap="round" d="M344 226 C372 222 398 228 420 240"/>
+    </g>
+    <circle cx="262" cy="204" r="35" fill="none" stroke="#ffc766" stroke-width="13"/>
+    <circle cx="262" cy="204" r="11" fill="#ffc766"/>
+  </g>
+</svg>
