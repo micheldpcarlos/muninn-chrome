@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
@@ -51,6 +51,25 @@ async function freePort() {
   throw new Error(`No free port from ${FIRST_PORT} to ${FIRST_PORT + 99}`);
 }
 
+/** Finds where this profile's Chrome already listens, for a launch that forwarded to it.
+ * @param {string} folder
+ * @returns {Promise<{ address: string, id: string } | undefined>} */
+async function runningChrome(folder) {
+  for (let port = FIRST_PORT; port < FIRST_PORT + 100; port++) {
+    const address = `http://127.0.0.1:${port}`;
+    const id = await browserId(address);
+    if (!id) continue;
+    try {
+      const pid = execFileSync("/usr/sbin/lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"]).toString().trim();
+      const command = execFileSync("/bin/ps", ["-o", "command=", "-p", pid]).toString();
+      if (command.includes(`--user-data-dir=${folder}`)) return { address, id };
+    } catch {
+      // The port belongs to something else, or lsof or ps failed.
+    }
+  }
+  return undefined;
+}
+
 /** @param {string} profile */
 async function launch(profile) {
   const folder = await prepareProfile(profile);
@@ -81,7 +100,15 @@ async function launch(profile) {
       await writeFile(addressFile(profile), JSON.stringify({ address, id }), { mode: 0o600 });
       return address;
     }
-    if (failure) throw failure;
+    if (failure) {
+      // The launch forwarded to a Chrome of this profile that was already running.
+      const found = await runningChrome(folder);
+      if (found) {
+        await writeFile(addressFile(profile), JSON.stringify(found), { mode: 0o600 });
+        return found.address;
+      }
+      throw failure;
+    }
     await sleep(250);
   }
   throw new Error("Chrome didn't open its debugging port");
