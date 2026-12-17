@@ -11,6 +11,7 @@ const SITES = {
   incolumitas: "https://bot.incolumitas.com/",
   browserscan: "https://www.browserscan.net/bot-detection",
   creepjs: "https://abrahamjuliot.github.io/creepjs/",
+  fingerprintscan: "https://fingerprint-scan.com/",
 };
 
 const home = await mkdtemp(join(tmpdir(), "muninn-detectors-"));

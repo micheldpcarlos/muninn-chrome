@@ -92,6 +92,10 @@ last test shows. Tested with Chrome 159 in December 2026:
 <td><img src="docs/detectors/creepjs.png" alt="CreepJS: 0% headless, 0% stealth"></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><b><a href="https://fingerprint-scan.com/">Fingerprint Scan</a></b><br><b>✅ 15/100, looks like a person</b><br><br>Checks whether the hardware, browser and network details fit together, and looks for automation tools. Lower is better. A new profile in plain Chrome, with nobody controlling it, scored the same 15.</td>
+<td><img src="docs/detectors/fingerprint-scan.png" alt="Fingerprint Scan: 15/100, looks like a person"></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><b><a href="https://deviceandbrowserinfo.com/are_you_a_bot_interactions">Login form</a></b><br><b>❌ You are a bot!</b><br><br>Watches <em>how</em> the form is filled in: mouse movement, typing rhythm and clicks. A script did it here, and was caught by its behaviour. The browser checks on the same page all passed.</td>
 <td><img src="docs/detectors/login-form.png" alt="Login form: You are a bot!"></td>
 </tr>
