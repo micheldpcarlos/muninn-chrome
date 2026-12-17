@@ -75,19 +75,21 @@ async function launch(profile) {
   const folder = await prepareProfile(profile);
   const port = await freePort();
   const address = `http://127.0.0.1:${port}`;
-  const chrome = spawn(
-    CHROME,
-    [
-      `--remote-debugging-port=${port}`,
-      `--user-data-dir=${folder}`,
-      "--no-first-run",
-      "--no-default-browser-check",
-      "--start-maximized",
-      // A copied profile would otherwise bring back the passwords that were left out.
-      "--disable-sync",
-    ],
-    { detached: true, stdio: "ignore" },
-  );
+  const args = [
+    `--remote-debugging-port=${port}`,
+    `--user-data-dir=${folder}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--start-maximized",
+    // A copied profile would otherwise bring back the passwords that were left out.
+    "--disable-sync",
+  ];
+  // Launching from the Dock can inherit a translated (Rosetta) state from launchd, and a
+  // universal binary then takes its x86-64 slice even when spawned by an arm64 parent.
+  const native = process.platform === "darwin" && process.arch === "arm64";
+  const chrome = native
+    ? spawn("/usr/bin/arch", ["-arm64", CHROME, ...args], { detached: true, stdio: "ignore" })
+    : spawn(CHROME, args, { detached: true, stdio: "ignore" });
   /** @type {Error | undefined} */
   let failure;
   chrome.once("error", error => (failure = new Error(`Couldn't open Chrome: ${error.message}`)));
