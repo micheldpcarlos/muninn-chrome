@@ -43,7 +43,7 @@ const page = await context.newPage();
 await page.goto("https://example.com");
 ```
 
-Chrome stays open when the script ends. `closeChrome("work")` quits it.
+The window opens filling the screen, and Chrome stays open when the script ends. `closeChrome("work")` quits it.
 
 **The first time you open a new profile, wait about 30 seconds before using it.** Chrome is still
 adding its built-in extension, and some sites notice when it's missing. You only need to do this
@@ -80,7 +80,7 @@ last test shows. Tested with Chrome 159 in December 2026:
 <td><img src="docs/detectors/deviceandbrowserinfo.png" alt="Device and Browser Info: You are human!"></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><b><a href="https://bot-detector.rebrowser.net/">Rebrowser</a></b><br><b>✅ Nothing detected</b><br><br>Aims at Playwright and Puppeteer: the DevTools commands they send, the scripts they add to a page and their default window size. White rows only run when a script triggers them.</td>
+<td width="50%" valign="top"><b><a href="https://bot-detector.rebrowser.net/">Rebrowser</a></b><br><b>✅ Nothing detected</b><br><br>Aims at Playwright and Puppeteer: the DevTools commands they send, the scripts they add to a page and their default window size. White rows only run when a script triggers them, see <a href="#what-a-script-should-avoid">below</a>.</td>
 <td><img src="docs/detectors/rebrowser.png" alt="Rebrowser: Nothing detected"></td>
 </tr>
 <tr>
@@ -107,6 +107,14 @@ last test shows. Tested with Chrome 159 in December 2026:
 
 Commercial services look at more than these pages do, including your network and past visits.
 `npm run detectors` runs all but the last again.
+
+### What a script should avoid
+
+Reading a page with `page.evaluate` stays hidden, because it runs apart from the page's own code. We
+triggered Rebrowser's white rows to check, and two things do give a script away:
+
+- `page.evaluate(fn, arg, { isolatedContext: false })`, which runs among the page's own code.
+- `page.exposeFunction()`, which adds a function the page can find.
 
 ### Behaviour isn't covered
 

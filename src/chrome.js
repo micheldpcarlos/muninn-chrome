@@ -63,6 +63,7 @@ async function launch(profile) {
       `--user-data-dir=${folder}`,
       "--no-first-run",
       "--no-default-browser-check",
+      "--start-maximized",
       // A copied profile would otherwise bring back the passwords that were left out.
       "--disable-sync",
     ],
