@@ -14,6 +14,7 @@ const {
   domAttrs,
   frameLines,
   frontPage,
+  joinChrome,
   listPageUrls,
   openChrome,
   pickPage,
@@ -27,7 +28,8 @@ const server = createServer((request, response) => {
   }
   response.end(
     `<title>Read probe</title><h1>hello read tools</h1>` +
-      `<input id="q" class="probe" value="v42"><span id="hidden" style="display:none"></span>` +
+      `<input id="q" class="probe" value="v42"><input id="react"><input id="check" type="checkbox">` +
+      `<span id="hidden" style="display:none"></span>` +
       `<iframe src="/frame"></iframe>`,
   );
 });
@@ -45,6 +47,7 @@ after(async () => {
 
 test("read commands see pages, text, boxes, frames and attributes", async () => {
   await closeChrome("read").catch(() => {}); // An interrupted earlier run may have left one.
+  await assert.rejects(joinChrome("read"), /isn't open/);
   const { context } = await openChrome("read");
   const page = await context.newPage();
   await page.goto(`${site}/`);
@@ -61,6 +64,16 @@ test("read commands see pages, text, boxes, frames and attributes", async () => 
   const dom = await domAttrs(target, "#q", ["id", "value", "class"]);
   assert.equal(dom.count, 1);
   assert.deepEqual(dom.nodes[0].attributes, { id: "q", value: "v42", class: "probe" });
+  // React keeps the value as a property, not an attribute; domAttrs must
+  // report the live property, not the missing attribute.
+  await page.evaluate(() => {
+    /** @type {HTMLInputElement} */ (document.getElementById("react")).value = "live-prop";
+    /** @type {HTMLInputElement} */ (document.getElementById("check")).checked = true;
+  });
+  const reactDom = await domAttrs(target, "#react", ["id", "value"]);
+  assert.deepEqual(reactDom.nodes[0].attributes, { id: "react", value: "live-prop" });
+  const checkDom = await domAttrs(target, "#check", ["id", "checked"]);
+  assert.deepEqual(checkDom.nodes[0].attributes, { id: "check", checked: "true" });
   assert.equal(await frontPage(target), `${site}/`);
   await assert.rejects(pickPage(context, "nowhere"), /No page matches/);
 });

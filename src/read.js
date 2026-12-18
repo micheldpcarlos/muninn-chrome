@@ -36,10 +36,13 @@ export async function frontPage(page) {
  * @returns {Promise<unknown[]>} */
 async function axNodes(page) {
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Accessibility.enable");
-  const { nodes } = /** @type {{ nodes: unknown[] }} */ (await cdp.send("Accessibility.getFullAXTree"));
-  await cdp.detach();
-  return nodes;
+  try {
+    await cdp.send("Accessibility.enable");
+    const { nodes } = /** @type {{ nodes: unknown[] }} */ (await cdp.send("Accessibility.getFullAXTree"));
+    return nodes;
+  } finally {
+    await cdp.detach().catch(() => {});
+  }
 }
 
 /** CDP reports names and roles as value objects, not plain strings.
@@ -86,9 +89,8 @@ export async function boxOf(page, selector) {
 export async function frameLines(page) {
   const cdp = await page.context().newCDPSession(page);
   const { frameTree } = /** @type {{ frameTree: FrameNode }} */ (
-    /** @type {unknown} */ (await cdp.send("Page.getFrameTree"))
+    /** @type {unknown} */ (await cdp.send("Page.getFrameTree").finally(() => cdp.detach().catch(() => {})))
   );
-  await cdp.detach();
   /** @type {string[]} */
   const lines = [];
   /** @param {FrameNode} node @param {number} depth */
@@ -112,19 +114,73 @@ export const DEFAULT_ATTRIBUTES = [
   "src",
 ];
 
+/** Live `.value`/`.checked` of one matched node, for form controls only.
+ * React and friends keep the current value as a JS property, not an attribute,
+ * so `DOM.getAttributes` misses it; this reads the property instead. Returns
+ * null for a non-element or a node that cannot be resolved.
+ * @param {Awaited<ReturnType<import("patchright").BrowserContext["newCDPSession"]>>} cdp
+ * @param {number} nodeId
+ * @returns {Promise<{ isForm: boolean, isCheckedType: boolean, value: string, checked: boolean } | null>} */
+async function liveFormValue(cdp, nodeId) {
+  try {
+    const { object } = /** @type {{ object?: { objectId?: string } }} */ (
+      await cdp.send("DOM.resolveNode", { nodeId })
+    );
+    if (!object || !object.objectId) return null;
+    const { result } = /** @type {{ result?: { value?: unknown } }} */ (
+      await cdp.send("Runtime.callFunctionOn", {
+        objectId: object.objectId,
+        functionDeclaration:
+          "function(){return{tag:this.tagName,value:this.value,checked:this.checked,type:this.type};}",
+        returnByValue: true,
+      })
+    );
+    const live = /** @type {{ tag?: unknown, value?: unknown, checked?: unknown, type?: unknown } | undefined} */ (
+      result && result.value
+    );
+    if (!live || typeof live.tag !== "string") return null;
+    const tag = live.tag.toUpperCase();
+    const type = typeof live.type === "string" ? live.type.toLowerCase() : "";
+    return {
+      isForm: tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT",
+      isCheckedType: tag === "INPUT" && (type === "checkbox" || type === "radio"),
+      value: typeof live.value === "string" ? live.value : "",
+      checked: live.checked === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Light-DOM attributes of every match, by CDP so hidden inputs are included.
+ * `value` and `checked` are reported as the live property for form controls,
+ * because React sets them as properties rather than attributes; every other
+ * attribute is the markup attribute.
  * @param {import("patchright").Page} page
  * @param {string} selector
  * @param {string[]} attributes
  * @returns {Promise<{ count: number, nodes: { index: number, attributes: Record<string, string> }[] }>} */
 export async function domAttrs(page, selector, attributes) {
   const cdp = await page.context().newCDPSession(page);
+  try {
+    return await readAttrs(cdp, selector, attributes);
+  } finally {
+    await cdp.detach().catch(() => {});
+  }
+}
+
+/** @param {Awaited<ReturnType<import("patchright").BrowserContext["newCDPSession"]>>} cdp
+ * @param {string} selector
+ * @param {string[]} attributes */
+async function readAttrs(cdp, selector, attributes) {
   const { root } = /** @type {{ root: { nodeId: number } }} */ (
     await cdp.send("DOM.getDocument", { depth: -1 })
   );
   const { nodeIds } = /** @type {{ nodeIds: number[] }} */ (
     await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector })
   );
+  const wantsValue = attributes.includes("value");
+  const wantsChecked = attributes.includes("checked");
   /** @type {{ index: number, attributes: Record<string, string> }[]} */
   const nodes = [];
   for (const nodeId of nodeIds) {
@@ -134,8 +190,14 @@ export async function domAttrs(page, selector, attributes) {
     /** @type {Record<string, string>} */
     const attrs = {};
     for (let i = 0; i < flat.length; i += 2) if (attributes.includes(flat[i])) attrs[flat[i]] = flat[i + 1];
+    if (wantsValue || wantsChecked) {
+      const live = await liveFormValue(cdp, nodeId);
+      if (live) {
+        if (wantsValue && live.isForm) attrs.value = live.value;
+        if (wantsChecked && live.isCheckedType) attrs.checked = String(live.checked);
+      }
+    }
     nodes.push({ index: nodes.length, attributes: attrs });
   }
-  await cdp.detach();
   return { count: nodes.length, nodes };
 }

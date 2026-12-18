@@ -60,9 +60,11 @@ async function runningChrome(folder) {
     const id = await browserId(address);
     if (!id) continue;
     try {
-      const pid = execFileSync("/usr/sbin/lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"]).toString().trim();
-      const command = execFileSync("/bin/ps", ["-o", "command=", "-p", pid]).toString();
-      if (command.includes(`--user-data-dir=${folder}`)) return { address, id };
+      const [pid] = execFileSync("/usr/sbin/lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"]).toString().split("\n");
+      const command = execFileSync("/bin/ps", ["-o", "command=", "-p", pid]).toString().trim();
+      // The whole folder, not a prefix of it: "work" must not pass for "work2".
+      const flag = `--user-data-dir=${folder}`;
+      if (command.includes(`${flag} `) || command.endsWith(flag)) return { address, id };
     } catch {
       // The port belongs to something else, or lsof or ps failed.
     }
@@ -126,7 +128,22 @@ async function launch(profile) {
  * @param {string} [profile]
  */
 export async function openChrome(profile = "default") {
-  const address = (await runningAddress(profile)) ?? (await launch(profile));
+  return connect((await runningAddress(profile)) ?? (await launch(profile)));
+}
+
+/**
+ * Joins a profile that's already open, and never opens one: for reads, which have
+ * nothing to look at in a Chrome that just started.
+ * @param {string} [profile]
+ */
+export async function joinChrome(profile = "default") {
+  const address = await runningAddress(profile);
+  if (!address) throw new Error(`"${profile}" isn't open. Open it with: muninn open --profile ${profile}`);
+  return connect(address);
+}
+
+/** @param {string} address */
+async function connect(address) {
   // Without this, pages would be forced to light mode and downloads taken over.
   const browser = await chromium.connectOverCDP(address, { noDefaults: true });
   return { address, browser, context: browser.contexts()[0] };

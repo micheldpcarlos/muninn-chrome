@@ -50,11 +50,12 @@ muninn front "example.com"           # bring that page to the front
 muninn ax "example.com" --grep "Storage"  # visible text and roles, filtered
 muninn box "example.com" "textarea"  # a control's box, for aiming clicks
 muninn frames "example.com"          # the frame tree
-muninn dom "example.com" "input" --attr id,value  # light-DOM attributes
+muninn dom "example.com" "input" --attr id,value  # light-DOM attributes, live value
 ```
 
-The read commands only read: each one opens the connection, reads, and exits, so it
-leaves no session behind and doesn't turn the page's runtime on. It picks the page
+The read commands only read, and only a profile that's already open (they never start
+Chrome): each one opens the connection, reads, and exits, so it leaves no session behind
+and doesn't turn the page's runtime on. It picks the page
 whose URL contains the fragment, and a fragment matching none or several pages is an
 error rather than a guess. Writes stay outside: drive the page with your UI tool or a
 script.
