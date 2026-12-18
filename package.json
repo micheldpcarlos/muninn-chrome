@@ -12,7 +12,7 @@
   "files": ["src"],
   "scripts": {
     "typecheck": "tsc",
-    "test": "node --test test/*.test.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
     "detectors": "node test/detectors.js"
   },
   "dependencies": { "patchright": "1.66.0" },

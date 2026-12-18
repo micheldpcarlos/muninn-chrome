@@ -30,6 +30,9 @@ before(async () => {
 });
 after(async () => {
   for (const name of await listProfiles()) await closeChrome(name);
+  // "source" lives under the other root; a failed first test leaves it open.
+  process.env.MUNINN_HOME = join(root, "everyday");
+  for (const name of await listProfiles()) await closeChrome(name);
   server.close();
   await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 });

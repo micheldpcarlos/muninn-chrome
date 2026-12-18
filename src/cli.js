@@ -2,14 +2,33 @@
 import { parseArgs } from "node:util";
 import { closeChrome, openChrome, runningAddress } from "./chrome.js";
 import { copyProfile, listChromeProfiles, listProfiles } from "./profiles.js";
+import {
+  DEFAULT_ATTRIBUTES,
+  axJson,
+  axText,
+  boxOf,
+  domAttrs,
+  frameLines,
+  frontPage,
+  listPageUrls,
+  pickPage,
+} from "./read.js";
 
 const HELP = `Usage:
   muninn open [url] [--profile name]
   muninn close [--profile name]
   muninn list
   muninn copy <chrome profile> [name] [--with-passwords]
+  muninn pages [--profile name]
+  muninn front <url fragment> [--profile name]
+  muninn ax <url fragment> [--grep text] [--json] [--profile name]
+  muninn box <url fragment> <css selector> [--profile name]
+  muninn frames <url fragment> [--profile name]
+  muninn dom <url fragment> <css selector> [--attr a,b] [--profile name]
 
-The profile is "default" unless you name one.`;
+The profile is "default" unless you name one. The read commands pick the one page
+whose URL contains the fragment; a fragment that matches none or several pages is
+an error. They only read: writes go through your UI tool or a script.`;
 
 /** @param {string} text */
 function toUrl(text) {
@@ -23,6 +42,9 @@ async function main() {
     options: {
       profile: { type: "string", short: "p", default: "default" },
       "with-passwords": { type: "boolean", default: false },
+      grep: { type: "string" },
+      json: { type: "boolean", default: false },
+      attr: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -54,6 +76,42 @@ async function main() {
     const name = second ?? "default";
     await copyProfile(first, name, { passwords: values["with-passwords"] });
     return console.log(`Copied. Open it with: muninn open --profile ${name}`);
+  }
+  if (command === "pages") {
+    const { context } = await openChrome(values.profile);
+    const urls = await listPageUrls(context);
+    return console.log(urls.join("\n") || "(no pages open)");
+  }
+  if (command === "front") {
+    if (!first) throw new Error(HELP);
+    const { context } = await openChrome(values.profile);
+    return console.log(await frontPage(await pickPage(context, first)));
+  }
+  if (command === "ax") {
+    if (!first) throw new Error(HELP);
+    const { context } = await openChrome(values.profile);
+    const page = await pickPage(context, first);
+    return console.log(
+      values.json ? JSON.stringify(await axJson(page)) : await axText(page, { grep: values.grep }),
+    );
+  }
+  if (command === "box") {
+    if (!first || !second) throw new Error(HELP);
+    const { context } = await openChrome(values.profile);
+    return console.log(JSON.stringify(await boxOf(await pickPage(context, first), second)));
+  }
+  if (command === "frames") {
+    if (!first) throw new Error(HELP);
+    const { context } = await openChrome(values.profile);
+    return console.log((await frameLines(await pickPage(context, first))).join("\n"));
+  }
+  if (command === "dom") {
+    if (!first || !second) throw new Error(HELP);
+    const { context } = await openChrome(values.profile);
+    const attributes = values.attr ? values.attr.split(",") : DEFAULT_ATTRIBUTES;
+    return console.log(
+      JSON.stringify(await domAttrs(await pickPage(context, first), second, attributes)),
+    );
   }
   throw new Error(HELP);
 }

@@ -99,8 +99,12 @@ async function launch(profile) {
   for (let i = 0; i < 120; i++) {
     const id = await browserId(address);
     if (id) {
-      await writeFile(addressFile(profile), JSON.stringify({ address, id }), { mode: 0o600 });
-      return address;
+      // A parallel launch may have taken the port; only trust it when it's this profile's.
+      const found = await runningChrome(folder);
+      if (found) {
+        await writeFile(addressFile(profile), JSON.stringify(found), { mode: 0o600 });
+        return found.address;
+      }
     }
     if (failure) {
       // The launch forwarded to a Chrome of this profile that was already running.

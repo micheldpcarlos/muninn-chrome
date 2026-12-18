@@ -45,7 +45,19 @@ muninn open --profile work           # another one, made the first time you open
 muninn list                          # your profiles, and the ones in Chrome you can copy
 muninn copy "Profile 1" work         # a Chrome profile by its folder, name or account
 muninn close --profile work
+muninn pages                         # URLs of the open pages, to pick one by fragment
+muninn front "example.com"           # bring that page to the front
+muninn ax "example.com" --grep "Storage"  # visible text and roles, filtered
+muninn box "example.com" "textarea"  # a control's box, for aiming clicks
+muninn frames "example.com"          # the frame tree
+muninn dom "example.com" "input" --attr id,value  # light-DOM attributes
 ```
+
+The read commands only read: each one opens the connection, reads, and exits, so it
+leaves no session behind and doesn't turn the page's runtime on. It picks the page
+whose URL contains the fragment, and a fragment matching none or several pages is an
+error rather than a guess. Writes stay outside: drive the page with your UI tool or a
+script.
 
 `open` prints the DevTools address, such as `http://127.0.0.1:9222`, for tools that connect to a
 running Chrome. From a script, with the same Playwright API you know:
